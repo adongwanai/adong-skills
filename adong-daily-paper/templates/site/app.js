@@ -118,6 +118,14 @@
   /* ========================================================================
      Pulse Strip & Date Navigation
      ======================================================================== */
+  const WEEKDAYS_ZH = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+  const WEEKDAYS_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+  function shortWeekday(dateStr) {
+    const idx = new Date(dateStr + "T00:00:00Z").getUTCDay();
+    return state.lang === "en" ? WEEKDAYS_EN[idx] : WEEKDAYS_ZH[idx];
+  }
+
   function renderPulseStrip() {
     const days = [...state.manifest.days].reverse(); // chronological left -> right
     const maxCnt = Math.max(1, ...days.map((d) => d.count));
@@ -126,7 +134,7 @@
       .map((d) => {
         const h = Math.max(12, Math.round((d.count / maxCnt) * 100));
         const active = d.date === state.currentDate ? "is-active" : "";
-        return `<button type="button" class="pbar ${active}" style="height:${h}%" data-date="${d.date}" aria-label="${d.date} (${d.count} papers)"></button>`;
+        return `<button type="button" class="pbar ${active}" style="height:${h}%" data-date="${d.date}" aria-label="${d.date} ${shortWeekday(d.date)} (${d.count} papers)"></button>`;
       })
       .join("");
 
@@ -135,7 +143,7 @@
         const dt = btn.dataset.date;
         const info = state.manifest.days.find((x) => x.date === dt);
         if (info) {
-          $("pulse-readout").textContent = `${info.date} · ${info.count} PAPERS · ▲ ${info.total_upvotes} UPVOTES · ${info.code_count} CODE`;
+          $("pulse-readout").textContent = `${info.date} ${shortWeekday(info.date)} · ${info.count} PAPERS · ▲ ${info.total_upvotes} UPVOTES · ${info.code_count} CODE`;
         }
       });
       btn.addEventListener("click", () => {
@@ -145,7 +153,7 @@
 
     const sel = $("date-select");
     sel.innerHTML = state.manifest.days
-      .map((d) => `<option value="${d.date}" ${d.date === state.currentDate ? "selected" : ""}>${d.date} (${d.count})</option>`)
+      .map((d) => `<option value="${d.date}" ${d.date === state.currentDate ? "selected" : ""}>${d.date} ${shortWeekday(d.date)} (${d.count})</option>`)
       .join("");
 
     const idx = state.manifest.days.findIndex((d) => d.date === state.currentDate);
