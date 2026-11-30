@@ -106,7 +106,7 @@ def _normalize_api_card(item: dict[str, Any]) -> dict[str, Any] | None:
 
 def _fetch_list_from_api(date: str, session=None) -> list[dict[str, Any]] | None:
     session = session or make_session()
-    url = f"{HF_BASE}/api/daily_papers?date={date}"
+    url = f"{HF_BASE}/api/daily_papers?date={date}&limit=100"
     response = session.get(url, timeout=30)
     content_type = response.headers.get("content-type", "")
     if response.status_code >= 400 or "json" not in content_type.lower():
@@ -217,7 +217,11 @@ def build_papers_payload(date: str, max_papers: int | None = None, concurrency: 
     if cards is None:
         resp = session.get(f"{HF_BASE}/papers/date/{date}", timeout=30)
         resp.raise_for_status()
-        cards = parse_list_page_html(resp.text)
+        # HuggingFace redirects unpublished/weekend dates to the previous active issue; never alias another date.
+        if f"/papers/date/{date}" not in str(resp.url):
+            cards = []
+        else:
+            cards = parse_list_page_html(resp.text)
 
     if max_papers:
         cards = cards[:max_papers]
