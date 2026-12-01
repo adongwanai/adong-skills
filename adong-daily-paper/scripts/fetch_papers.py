@@ -108,6 +108,9 @@ def _fetch_list_from_api(date: str, session=None) -> list[dict[str, Any]] | None
     session = session or make_session()
     url = f"{HF_BASE}/api/daily_papers?date={date}&limit=100"
     response = session.get(url, timeout=30)
+    if response.status_code == 400:
+        # HF API returns HTTP 400 for future/unpublished dates; return empty list instead of HTML fallback.
+        return []
     content_type = response.headers.get("content-type", "")
     if response.status_code >= 400 or "json" not in content_type.lower():
         return None
